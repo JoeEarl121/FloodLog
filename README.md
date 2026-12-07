@@ -18,7 +18,7 @@ If you are developing a production application, we recommend using TypeScript wi
 ## GROUP MEMBERS
 
 - Batucan, Niño Jay
-- Wagas, Arjun Bryle
+- Wagas, Arjun Bryle hehe
 - Mangitngit, Joe Earl
 - Ahn, Jung Rie
 - Endico, KJ
