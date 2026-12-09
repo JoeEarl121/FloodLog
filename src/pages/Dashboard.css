@@ -1,0 +1,322 @@
+/* Colors match the FloodLog landing page. Adjust here if yours differ. */
+.fd-page {
+  --blue-light: #5bb5ee;
+  --blue: #1e90f0;
+  --blue-dark: #1565c0;
+  --blue-tint: #e3f1fd;
+  --bg: #f3f8fd;
+  --text: #1c2b3a;
+  --muted: #5f7285;
+  --border: #d6e6f5;
+
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.fd-page *, .fd-page *::before, .fd-page *::after { box-sizing: border-box; }
+
+/* Header */
+.fd-header {
+  background: linear-gradient(135deg, var(--blue-light) 0%, var(--blue) 50%, var(--blue-dark) 100%);
+  color: #fff;
+  padding-bottom: 88px;
+}
+.fd-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fd-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.fd-back {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 8px 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+}
+.fd-back:hover { background: rgba(255, 255, 255, 0.15); }
+.fd-header-title {
+  max-width: 1200px;
+  margin: 28px auto 0;
+  padding: 0 24px;
+}
+.fd-header-title h1 { margin: 0 0 6px; font-size: 2.4rem; font-weight: 800; }
+.fd-header-title p { margin: 0; font-size: 1.05rem; opacity: 0.95; }
+
+/* Layout */
+.fd-main {
+  max-width: 1200px;
+  margin: -56px auto 0;
+  padding: 0 24px 48px;
+}
+.fd-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.fd-error {
+  background: #fdecec;
+  border: 1px solid #f5b5b5;
+  color: #a12a2a;
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+/* Stats */
+.fd-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.fd-stat {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 8px 24px rgba(21, 101, 192, 0.12);
+}
+.fd-stat-value { font-size: 2.2rem; font-weight: 800; color: var(--blue-dark); line-height: 1; }
+.fd-stat-label { color: var(--muted); font-weight: 500; }
+.fd-stat-critical .fd-stat-value { color: #d63b3b; }
+
+/* Cards */
+.fd-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(21, 101, 192, 0.08);
+}
+.fd-card h2 { margin: 0 0 16px; font-size: 1.25rem; color: var(--blue-dark); }
+
+/* Form */
+.fd-form-card form { display: flex; flex-direction: column; }
+.fd-form-card label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 12px 0 6px;
+}
+.fd-form-card input,
+.fd-form-card select,
+.fd-form-card textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+}
+.fd-form-card textarea { resize: vertical; }
+.fd-form-card input:focus,
+.fd-form-card select:focus,
+.fd-form-card textarea:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: var(--blue);
+}
+.fd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.fd-btn {
+  margin-top: 20px;
+  padding: 12px 20px;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fd-btn:hover { background: var(--blue-dark); }
+.fd-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Table */
+.fd-table-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.fd-table-top h2 { margin: 0; }
+.fd-filters { display: flex; gap: 6px; background: var(--blue-tint); padding: 4px; border-radius: 999px; }
+.fd-filter {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--blue-dark);
+  cursor: pointer;
+}
+.fd-filter.active { background: var(--blue); color: #fff; }
+
+.fd-table-wrap { overflow-x: auto; }
+.fd-page table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.fd-page th {
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 10px 8px;
+  border-bottom: 1.5px solid var(--border);
+}
+.fd-page td {
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.fd-page tr:last-child td { border-bottom: none; }
+.fd-desc { display: block; color: var(--muted); font-size: 0.88rem; margin-top: 2px; max-width: 280px; }
+.fd-date { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.fd-empty { color: var(--muted); padding: 32px 0; text-align: center; }
+
+.fd-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.sev-low      { background: #e3f1fd; color: #1565c0; }
+.sev-moderate { background: #fff4d6; color: #8a6100; }
+.sev-high     { background: #ffe5d1; color: #b4500f; }
+.sev-critical { background: #fde0e0; color: #b42323; }
+
+.fd-status {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: #fff;
+}
+.st-reported   { color: #b4500f; }
+.st-monitoring { color: var(--blue-dark); }
+.st-resolved   { color: #1f8a4c; }
+
+.fd-delete {
+  background: none;
+  border: none;
+  color: #b42323;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 4px;
+}
+.fd-delete:hover { text-decoration: underline; }
+
+.fd-page :focus-visible { outline: 2px solid var(--blue-dark); outline-offset: 2px; }
+
+/* Responsive */
+@media (max-width: 960px) {
+  .fd-grid { grid-template-columns: 1fr; }
+  .fd-stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .fd-header-title h1 { font-size: 1.9rem; }
+  .fd-row { grid-template-columns: 1fr; }
+}
+
+/* ---------- Added: header actions, alerts, auto severity, admin login ---------- */
+.fd-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+button.fd-back { background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.fd-admin-badge {
+  background: #fff;
+  color: var(--blue-dark);
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.fd-hint { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+.fd-admin-note { margin: 0 0 8px; }
+
+.fd-alerts { margin-bottom: 24px; }
+.fd-alerts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fd-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border-left: 5px solid;
+}
+.fd-alert span { font-size: 0.92rem; color: var(--muted); }
+.fd-alert-danger { background: #fdecec; border-color: #d63b3b; }
+.fd-alert-danger strong { color: #a12a2a; }
+.fd-alert-warn { background: #fff4e0; border-color: #e8912d; }
+.fd-alert-warn strong { color: #8a5200; }
+.fd-empty-small { padding: 4px 0; text-align: left; margin: 0; }
+
+.fd-auto-severity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--blue-tint);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.stp-reported   { background: #ffe5d1; color: #b4500f; }
+.stp-monitoring { background: #e3f1fd; color: #1565c0; }
+.stp-resolved   { background: #dff5e8; color: #1f8a4c; }
+
+.fd-header-short { padding-bottom: 72px; }
+.fd-login-main {
+  max-width: 420px;
+  margin: -44px auto 0;
+  padding: 0 24px 48px;
+}
+.fd-login-card form { display: flex; flex-direction: column; }
+.fd-login-card label { font-weight: 600; font-size: 0.9rem; margin: 14px 0 6px; }
+.fd-login-card input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+}
+.fd-login-card input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
+.fd-login-error { color: #b42323; margin: 12px 0 0; font-weight: 500; }
+
+/* ---------- Added: admin login / register tabs ---------- */
+.fd-login-tabs { display: inline-flex; margin: 16px 0 4px; }
+.fd-login-success {
+  background: #dff5e8;
+  color: #1f6b3d;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin: 12px 0 0;
+  font-weight: 500;
+}

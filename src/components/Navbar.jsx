@@ -34,6 +34,9 @@ function Navbar() {
                 <a className="nav-link" href={link.href}>{link.label}</a>
               </li>
             ))}
+            <li className="nav-item">
+              <Link to="/admin" className="nav-link">Admin</Link>
+            </li>
             <li className="nav-item ms-lg-2 mt-2 mt-lg-0">
               <Link to="/dashboard" className="btn btn-fl">Get Started</Link>
             </li>
