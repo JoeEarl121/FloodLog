@@ -43,7 +43,6 @@ router.get('/', async (req, res) => {
                 fr.observed_at,
                 fr.created_at,
                 r.reporter_name AS reporter,
-                r.contact_num,
                 l.barangay,
                 l.purok,
                 CONCAT(l.purok, ', ', l.barangay) AS location
@@ -62,6 +61,49 @@ router.get('/', async (req, res) => {
 
     } catch (error) {
         console.error('Fetch reports error:', error.message);
+
+        res.status(500).json({
+            message: 'Unable to retrieve flood reports.'
+        });
+    }
+});
+
+// ==========================================
+// ADMIN ONLY: GET ALL FLOOD REPORTS
+// Includes reporter contact information.
+// ==========================================
+router.get('/admin', authMiddleware, async (req, res) => {
+    try {
+        const [reports] = await db.query(`
+            SELECT
+                fr.report_id AS id,
+                fr.location_id,
+                fr.reporter_id,
+                fr.water_level_cm AS water_level,
+                LOWER(fr.severity) AS severity,
+                fr.description,
+                LOWER(fr.status) AS status,
+                fr.observed_at,
+                fr.created_at,
+                r.reporter_name AS reporter,
+                r.contact_num,
+                l.barangay,
+                l.purok,
+                CONCAT(l.purok, ', ', l.barangay) AS location
+            FROM FLOOD_REPORT fr
+            INNER JOIN REPORTER r
+                ON fr.reporter_id = r.reporter_id
+            INNER JOIN LOCATION l
+                ON fr.location_id = l.location_id
+            ORDER BY fr.created_at DESC, fr.report_id DESC
+        `);
+
+        res.json({
+            success: true,
+            reports
+        });
+    } catch (error) {
+        console.error('Fetch admin reports error:', error.message);
 
         res.status(500).json({
             message: 'Unable to retrieve flood reports.'

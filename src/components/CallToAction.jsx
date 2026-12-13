@@ -8,7 +8,7 @@ function CallToAction() {
         <p className="lead my-4">
           Start exploring FloodLog and stay updated about flood situations in your community.
         </p>
-        <Link to="/dashboard" className="btn btn-fl-light btn-lg">Get Started</Link>
+        <Link to="/report" className="btn btn-fl-light btn-lg">Get Started</Link>
       </div>
     </section>
   );

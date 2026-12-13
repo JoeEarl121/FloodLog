@@ -10,8 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",
+    "express-rate-limit": "^8.7.6",
+    "jsonwebtoken": "^9.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

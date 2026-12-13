@@ -1,3 +1,4 @@
+
 const API_URL = 'http://localhost:5000/api/admin';
 
 const SESSION_KEY = 'floodlog_admin_session';
@@ -11,12 +12,7 @@ export async function registerAdmin({ name, username, password, code }) {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                name,
-                username,
-                password,
-                code
-            })
+            body: JSON.stringify({ name, username, password, code })
         });
 
         const data = await response.json();
@@ -29,17 +25,14 @@ export async function registerAdmin({ name, username, password, code }) {
         }
 
         return { ok: true };
-
     } catch (error) {
         console.error('Registration error:', error);
-
         return {
             ok: false,
             error: 'Cannot connect to the FloodLog server.'
         };
     }
 }
-
 
 // ADMIN LOGIN
 export async function loginAdmin(username, password) {
@@ -49,10 +42,7 @@ export async function loginAdmin(username, password) {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                username,
-                password
-            })
+            body: JSON.stringify({ username, password })
         });
 
         const data = await response.json();
@@ -64,29 +54,21 @@ export async function loginAdmin(username, password) {
             };
         }
 
-        // Save the authenticated admin session
         sessionStorage.setItem(TOKEN_KEY, data.token);
-
-        sessionStorage.setItem(
-            SESSION_KEY,
-            JSON.stringify(data.admin)
-        );
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.admin));
 
         return {
             ok: true,
             admin: data.admin
         };
-
     } catch (error) {
         console.error('Login error:', error);
-
         return {
             ok: false,
             error: 'Cannot connect to the FloodLog server.'
         };
     }
 }
-
 
 // GET CURRENT ADMIN SESSION
 export function getSession() {
@@ -99,18 +81,15 @@ export function getSession() {
         }
 
         return JSON.parse(admin);
-
     } catch {
         return null;
     }
 }
 
-
 // GET JWT TOKEN
 export function getAuthToken() {
     return sessionStorage.getItem(TOKEN_KEY);
 }
-
 
 // ADMIN LOGOUT
 export function logoutAdmin() {

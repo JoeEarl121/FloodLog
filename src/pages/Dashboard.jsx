@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -8,15 +9,7 @@ import {
 import './Dashboard.css';
 
 const API_URL = 'http://localhost:5000/api/reports';
-
-const EMPTY_FORM = {
-  reporter_name: '',
-  contact_num: '',
-  barangay: '',
-  purok: '',
-  water_level_cm: '',
-  description: '',
-};
+const ALERT_API_URL = 'http://localhost:5000/api/alerts';
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -26,13 +19,6 @@ const FILTERS = [
   { value: 'resolved', label: 'Resolved' },
   { value: 'rejected', label: 'Rejected' },
 ];
-
-function getSeverity(level) {
-  if (level >= 80) return 'critical';
-  if (level >= 50) return 'high';
-  if (level >= 20) return 'moderate';
-  return 'low';
-}
 
 function normalizeReport(report) {
   const barangay = report.barangay || '';
@@ -51,6 +37,7 @@ function normalizeReport(report) {
   };
 }
 
+
 function formatDate(value) {
   if (!value) return '—';
 
@@ -59,71 +46,97 @@ function formatDate(value) {
   if (Number.isNaN(date.getTime())) return '—';
 
   return date.toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: 'numeric',
+    hour: '2-digit',
     minute: '2-digit',
+    hour12: true,
   });
 }
+
+
 
 function getTrendAlerts(reports) {
   const alerts = [];
 
+  // Ignore reports that are already resolved or rejected.
   const active = reports.filter(
-    (r) => !['resolved', 'rejected'].includes(r.status)
+    (report) =>
+      !['resolved', 'rejected'].includes(report.status)
   );
 
+  // Group reports by their specific location.
   const byLocation = {};
 
   active.forEach((report) => {
     const key = report.location.trim().toLowerCase();
 
-    (byLocation[key] = byLocation[key] || []).push(report);
+    if (!key) return;
+
+    if (!byLocation[key]) {
+      byLocation[key] = [];
+    }
+
+    byLocation[key].push(report);
   });
 
+  // Analyze each location.
   Object.values(byLocation).forEach((group) => {
     if (group.length < 2) return;
 
+    // Sort reports from oldest to newest.
     const sorted = [...group].sort(
-      (a, b) => new Date(a.observed_at) - new Date(b.observed_at)
+      (a, b) =>
+        new Date(a.observed_at || a.created_at) -
+        new Date(b.observed_at || b.created_at)
     );
 
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
+    // Compare the two latest reports.
+    const previous = sorted[sorted.length - 2];
+    const latest = sorted[sorted.length - 1];
 
-    if (last.water_level > first.water_level) {
+    const difference =
+      Number(latest.water_level) -
+      Number(previous.water_level);
+
+    if (difference > 0) {
       alerts.push({
-        id: `rise-${last.id}`,
+        id: `rise-${latest.id}`,
         level: 'danger',
-        title: `Water is rising at ${last.location}`,
-        text: `Reports went from ${first.water_level} cm to ${last.water_level} cm.`,
+        title: `Rising water level at ${latest.location}`,
+        text: `Water increased from ${previous.water_level} cm to ${latest.water_level} cm (+${difference.toFixed(2)} cm).`,
       });
     } else {
       alerts.push({
-        id: `multi-${last.id}`,
+        id: `repeat-${latest.id}`,
         level: 'warn',
-        title: `Repeated reports at ${last.location}`,
-        text: `${group.length} active reports from the same area.`,
+        title: `Repeated flood reports at ${latest.location}`,
+        text: `${group.length} active reports have been submitted from this location. Latest water level: ${latest.water_level} cm.`,
       });
     }
   });
 
-  const critical = active.filter(
-    (r) => r.severity === 'critical'
-  ).length;
+  // Detect critical water levels.
+  const criticalReports = active.filter(
+    (report) => Number(report.water_level) >= 80
+  );
 
-  if (critical > 0) {
+  if (criticalReports.length > 0) {
     alerts.push({
-      id: 'critical',
+      id: 'critical-reports',
       level: 'danger',
-      title: `${critical} critical ${critical === 1 ? 'report needs' : 'reports need'} attention`,
-      text: 'Water level is 80 cm or higher. Review and update the status.',
+      title: `${criticalReports.length} critical flood ${
+        criticalReports.length === 1 ? 'report' : 'reports'
+      } detected`,
+      text: 'Water levels have reached 80 cm or higher. Immediate administrative review is recommended.',
     });
   }
 
   return alerts;
 }
+
 
 async function getResponseData(response) {
   const data = await response.json();
@@ -139,39 +152,77 @@ function Dashboard() {
   const navigate = useNavigate();
 
   const [reports, setReports] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [loadingAlerts, setLoadingAlerts] = useState(true);
+  const [busyAlertId, setBusyAlertId] = useState(null);
   const [filter, setFilter] = useState('all');
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [severityFilter, setSeverityFilter] = useState('all');
+  const [analysisPeriod, setAnalysisPeriod] = useState('7');
 
   const [admin, setAdmin] = useState(getSession);
   const isAdmin = Boolean(admin);
 
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
   const [busyReportId, setBusyReportId] = useState(null);
 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   // GET reports directly from MySQL through the backend.
-  const loadReports = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError('');
 
-      const response = await fetch(API_URL);
+
+    const loadReports = useCallback(async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const token = isAdmin ? getAuthToken() : null;
+
+        if (isAdmin && !token) {
+          throw new Error('Your admin session has expired. Please log in again.');
+        }
+
+        const response = await fetch(
+          isAdmin ? `${API_URL}/admin` : API_URL,
+          {
+            headers: isAdmin
+              ? { Authorization: `Bearer ${token}` }
+              : {},
+          }
+        );
+
+        const data = await getResponseData(response);
+        setReports((data.reports || []).map(normalizeReport));
+
+      } catch (err) {
+        setError(err.message || 'Unable to load flood reports.');
+      } finally {
+        setLoading(false);
+      }
+    }, [isAdmin]);
+
+
+  const loadAlerts = useCallback(async () => {
+    try {
+      setLoadingAlerts(true);
+
+      const response = await fetch(ALERT_API_URL);
       const data = await getResponseData(response);
 
-      setReports((data.reports || []).map(normalizeReport));
+      setAlerts(data.alerts || []);
     } catch (err) {
-      setError(err.message || 'Unable to load flood reports.');
+      setError(err.message || 'Unable to load flood alerts.');
     } finally {
-      setLoading(false);
+      setLoadingAlerts(false);
     }
   }, []);
 
+
   useEffect(() => {
-    loadReports();
-  }, [loadReports]);
+  loadReports();
+  loadAlerts();
+}, [loadReports, loadAlerts]);
 
   const stats = {
     total: reports.length,
@@ -191,60 +242,136 @@ function Dashboard() {
     ).length,
   };
 
-  const alerts = getTrendAlerts(reports);
-
-  const handleChange = (e) => {
-    setForm((previous) => ({
-      ...previous,
-      [e.target.name]: e.target.value,
-    }));
+  const severityStats = {
+    low: reports.filter((r) => r.severity === 'low').length,
+    moderate: reports.filter((r) => r.severity === 'moderate').length,
+    high: reports.filter((r) => r.severity === 'high').length,
+    critical: reports.filter((r) => r.severity === 'critical').length,
   };
 
-  const formSeverity =
-    form.water_level_cm === ''
-      ? null
-      : getSeverity(Number(form.water_level_cm));
+  // Phase 7: derive analytics from the reports already loaded from MySQL.
+  const validWaterLevels = reports
+    .map((report) => Number(report.water_level))
+    .filter((level) => Number.isFinite(level) && level >= 0);
 
-  // POST a new report into MySQL.
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const waterAnalytics = {
+    average: validWaterLevels.length
+      ? validWaterLevels.reduce((sum, level) => sum + level, 0) / validWaterLevels.length
+      : 0,
+    highest: validWaterLevels.length ? Math.max(...validWaterLevels) : 0,
+    lowest: validWaterLevels.length ? Math.min(...validWaterLevels) : 0,
+  };
 
-    setSubmitting(true);
-    setError('');
-    setNotice('');
+  const locationAnalytics = Object.values(
+    reports.reduce((groups, report) => {
+      const key = `${report.barangay}|${report.purok}`.toLowerCase();
+      if (!report.barangay && !report.purok) return groups;
 
-    try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          reporter_name: form.reporter_name.trim(),
-          contact_num: form.contact_num.trim(),
-          barangay: form.barangay.trim(),
-          purok: form.purok.trim(),
-          water_level_cm: Number(form.water_level_cm),
-          description: form.description.trim(),
-          observed_at: new Date().toISOString(),
-        }),
-      });
+      if (!groups[key]) {
+        groups[key] = {
+          key,
+          barangay: report.barangay || 'Unknown barangay',
+          purok: report.purok || 'Unknown purok',
+          count: 0,
+          highestWaterLevel: 0,
+        };
+      }
 
-      const data = await getResponseData(response);
+      groups[key].count += 1;
+      groups[key].highestWaterLevel = Math.max(
+        groups[key].highestWaterLevel,
+        Number(report.water_level) || 0
+      );
+      return groups;
+    }, {})
+  ).sort((a, b) => b.count - a.count || b.highestWaterLevel - a.highestWaterLevel);
 
-      setForm(EMPTY_FORM);
-      setNotice(
-        `Flood report submitted successfully! Report ID: ${data.report_id}`
+  // Phase 10: analyze all submitted reports within a selectable rolling period.
+  // Resolved and rejected reports remain included because this analyzes incident history.
+  const analysisNow = Date.now();
+  const analysisStart = analysisNow - Number(analysisPeriod) * 24 * 60 * 60 * 1000;
+
+  const selectedPeriodReports = reports.filter((report) => {
+    const value = report.observed_at || report.created_at;
+    if (!value) return false;
+
+    const timestamp = new Date(value).getTime();
+    return Number.isFinite(timestamp) &&
+      timestamp >= analysisStart &&
+      timestamp <= analysisNow;
+  });
+
+  const periodLocationAnalytics = Object.values(
+    selectedPeriodReports.reduce((groups, report) => {
+      const barangay = report.barangay || 'Unknown barangay';
+      const purok = report.purok || 'Unknown purok';
+      const key = `${barangay}|${purok}`.toLowerCase();
+
+      if (!groups[key]) {
+        groups[key] = {
+          key,
+          barangay,
+          purok,
+          count: 0,
+          highestWaterLevel: 0,
+        };
+      }
+
+      groups[key].count += 1;
+      groups[key].highestWaterLevel = Math.max(
+        groups[key].highestWaterLevel,
+        Number(report.water_level) || 0
       );
 
-      await loadReports();
-    } catch (err) {
-      setError(err.message || 'Unable to submit flood report.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      return groups;
+    }, {})
+  ).sort((a, b) => b.count - a.count || b.highestWaterLevel - a.highestWaterLevel);
 
+  const repeatedPeriodLocations = periodLocationAnalytics.filter(
+    (location) => location.count >= 2
+  );
+
+  const analysisPeriodLabel =
+    analysisPeriod === '1'
+      ? 'Last 24 hours'
+      : `Last ${analysisPeriod} days`;
+
+  const dateKeyForManila = (date) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+
+  const lastSevenDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(Date.now() - (6 - index) * 24 * 60 * 60 * 1000);
+    return {
+      dateKey: dateKeyForManila(date),
+      label: new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: 'numeric',
+      }).format(date),
+      count: 0,
+    };
+  });
+
+  const dailyReportAnalytics = lastSevenDays.map((day) => ({
+    ...day,
+    count: reports.filter((report) => {
+      const value = report.observed_at || report.created_at;
+      if (!value) return false;
+      const date = new Date(value);
+      return !Number.isNaN(date.getTime()) &&
+        dateKeyForManila(date) === day.dateKey;
+    }).length,
+  }));
+
+  const maxDailyReports = Math.max(
+    1,
+    ...dailyReportAnalytics.map((day) => day.count)
+  );
   // PATCH report status. Requires administrator JWT.
   const updateStatus = async (id, status) => {
     if (!isAdmin) return;
@@ -288,6 +415,44 @@ function Dashboard() {
     }
   };
 
+const updateAlertStatus = async (id, status) => {
+  if (!isAdmin) return;
+
+  setBusyAlertId(id);
+  setError('');
+  setNotice('');
+
+  try {
+    const token = getAuthToken();
+
+    if (!token) {
+      throw new Error('Your session has expired. Please log in again.');
+    }
+
+    const response = await fetch(
+      `${ALERT_API_URL}/${id}/status`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      }
+    );
+
+    await getResponseData(response);
+
+    setNotice('Alert status updated successfully.');
+    await loadAlerts();
+  } catch (err) {
+    setError(err.message || 'Unable to update alert status.');
+  } finally {
+    setBusyAlertId(null);
+  }
+};
+
+
   // DELETE report. Requires administrator JWT.
   const deleteReport = async (id) => {
     if (!isAdmin) return;
@@ -295,7 +460,7 @@ function Dashboard() {
     if (!window.confirm('Are you sure you want to delete this report?')) {
       return;
     }
-    
+
     setBusyReportId(id);
     setError('');
     setNotice('');
@@ -331,10 +496,30 @@ function Dashboard() {
     navigate('/admin');
   };
 
-  const visibleReports =
-    filter === 'all'
-      ? reports
-      : reports.filter((r) => r.status === filter);
+  const visibleReports = reports.filter((r) => {
+  const matchesStatus =
+    filter === 'all' || r.status === filter;
+
+  const matchesSeverity =
+    severityFilter === 'all' ||
+    r.severity === severityFilter;
+
+  const search = searchTerm.trim().toLowerCase();
+
+  const matchesSearch =
+    !search ||
+    [
+      r.reporter,
+      r.location,
+      r.barangay,
+      r.purok,
+      r.description,
+    ].some((value) =>
+      String(value || '').toLowerCase().includes(search)
+    );
+
+  return matchesStatus && matchesSeverity && matchesSearch;
+  });
 
   const logo = (
     <Link to="/" className="fd-logo">
@@ -386,9 +571,17 @@ function Dashboard() {
           </div>
         </div>
 
-        <div className="fd-header-title">
-          <h1>Dashboard</h1>
-          <p>Track flood reports and update their status in one place.</p>
+        <div className="fd-header-title fd-header-title-row">
+          <div>
+            <h1>Dashboard</h1>
+            <p>Track flood reports and update their status in one place.</p>
+          </div>
+
+          {!isAdmin && (
+            <Link to="/request-report" className="fd-request-cta">
+              <span aria-hidden="true">＋</span> SUBMIT REPORT
+            </Link>
+          )}
         </div>
       </header>
 
@@ -428,140 +621,282 @@ function Dashboard() {
           </div>
         </section>
 
-        <section className="fd-card fd-alerts" aria-label="Trend alerts">
-          <h2>Trend alerts</h2>
 
-          {alerts.length === 0 ? (
+        <section className="fd-severity-section">
+          <h2>Reports by Severity</h2>
+
+          <div className="fd-severity-grid">
+            <div className="fd-severity-card sev-low">
+              <span>Low</span>
+              <strong>{severityStats.low}</strong>
+              <small>Under 20 cm</small>
+            </div>
+
+            <div className="fd-severity-card sev-moderate">
+              <span>Moderate</span>
+              <strong>{severityStats.moderate}</strong>
+              <small>20–49.99 cm</small>
+            </div>
+
+            <div className="fd-severity-card sev-high">
+              <span>High</span>
+              <strong>{severityStats.high}</strong>
+              <small>50–79.99 cm</small>
+            </div>
+
+            <div className="fd-severity-card sev-critical">
+              <span>Critical</span>
+              <strong>{severityStats.critical}</strong>
+              <small>80 cm or higher</small>
+            </div>
+          </div>
+        </section>
+
+
+     
+        {/* PHASE 7: LOCATION AND ANALYTICS */}
+        <section className="fd-analytics-section" aria-label="Flood analytics">
+          <div className="fd-analytics-heading">
+            <div>
+              <h2>Flood Analytics</h2>
+              <p>Insights calculated from submitted flood reports.</p>
+            </div>
+            <span className="fd-analytics-live">Based on {reports.length} reports</span>
+          </div>
+
+          <div className="fd-analytics-summary">
+            <article className="fd-analytics-metric">
+              <span>Average water level</span>
+              <strong>{waterAnalytics.average.toFixed(1)} <small>cm</small></strong>
+            </article>
+            <article className="fd-analytics-metric">
+              <span>Highest water level</span>
+              <strong>{waterAnalytics.highest.toFixed(1)} <small>cm</small></strong>
+            </article>
+            <article className="fd-analytics-metric">
+              <span>Lowest water level</span>
+              <strong>{waterAnalytics.lowest.toFixed(1)} <small>cm</small></strong>
+            </article>
+            <article className="fd-analytics-metric">
+              <span>Reported locations</span>
+              <strong>{locationAnalytics.length}</strong>
+            </article>
+          </div>
+
+          <div className="fd-analytics-grid">
+            <section className="fd-analytics-card">
+              <h3>Reports by location</h3>
+              {locationAnalytics.length === 0 ? (
+                <p className="fd-empty fd-empty-small">No location data available yet.</p>
+              ) : (
+                <div className="fd-location-list">
+                  {locationAnalytics.slice(0, 5).map((location) => (
+                    <div className="fd-location-row" key={location.key}>
+                      <div className="fd-location-info">
+                        <strong>{location.purok}, {location.barangay}</strong>
+                        <span>
+                          {location.count} {location.count === 1 ? 'report' : 'reports'}
+                          {' · '}Highest: {location.highestWaterLevel.toFixed(1)} cm
+                        </span>
+                      </div>
+                      <span className="fd-location-count">{location.count}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="fd-analytics-card">
+              <h3>Reporting trend · Last 7 days</h3>
+              <div className="fd-trend-chart">
+                {dailyReportAnalytics.map((day) => (
+                  <div className="fd-trend-column" key={day.dateKey}>
+                    <strong>{day.count}</strong>
+                    <div className="fd-trend-track">
+                      <div
+                        className="fd-trend-bar"
+                        style={{ height: `${(day.count / maxDailyReports) * 100}%` }}
+                        title={`${day.count} reports`}
+                      />
+                    </div>
+                    <span>{day.label}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="fd-analytics-note">
+                Daily counts use observation time, falling back to submission time.
+              </p>
+            </section>
+          </div>
+        </section>
+
+        {/* PHASE 10: DATA INTELLIGENCE AND SELECTED-PERIOD TREND ANALYSIS */}
+        <section className="fd-period-analysis" aria-label="Data intelligence and trend analysis">
+          <div className="fd-period-heading">
+            <div>
+              <h2>Data Intelligence &amp; Trend Analysis</h2>
+              <p>Identify locations with repeated flood reports within a selected period.</p>
+            </div>
+
+            <label className="fd-period-control">
+              <span>Analysis period</span>
+              <select
+                value={analysisPeriod}
+                onChange={(e) => setAnalysisPeriod(e.target.value)}
+                aria-label="Select flood analysis period"
+              >
+                <option value="1">Last 24 hours</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </label>
+          </div>
+
+          <p className="fd-period-caption">
+            Showing reports observed during the {analysisPeriodLabel.toLowerCase()}.
+            Historical reports are included regardless of their current status.
+          </p>
+
+          <div className="fd-period-summary">
+            <article className="fd-period-metric">
+              <span>Reports in period</span>
+              <strong>{selectedPeriodReports.length}</strong>
+            </article>
+            <article className="fd-period-metric">
+              <span>Reported locations</span>
+              <strong>{periodLocationAnalytics.length}</strong>
+            </article>
+            <article className="fd-period-metric">
+              <span>Repeated locations</span>
+              <strong>{repeatedPeriodLocations.length}</strong>
+            </article>
+            <article className="fd-period-metric">
+              <span>Most reports at one location</span>
+              <strong>
+                {periodLocationAnalytics.length > 0
+                  ? periodLocationAnalytics[0].count
+                  : 0}
+              </strong>
+            </article>
+          </div>
+
+          <div className="fd-period-results">
+            <div className="fd-period-results-heading">
+              <h3>Locations with repeated incidents</h3>
+              <span>{repeatedPeriodLocations.length} trend alert(s)</span>
+            </div>
+
+            {repeatedPeriodLocations.length === 0 ? (
+              <p className="fd-empty fd-empty-small">
+                No locations have multiple reports within this selected period.
+              </p>
+            ) : (
+              <div className="fd-location-list">
+                {repeatedPeriodLocations.slice(0, 5).map((location) => (
+                  <div className="fd-period-alert" key={location.key}>
+                    <div className="fd-location-info">
+                      <strong>{location.purok}, {location.barangay}</strong>
+                      <span>
+                        {location.count} reports within {analysisPeriodLabel.toLowerCase()}
+                        {' · '}Highest water level: {location.highestWaterLevel.toFixed(1)} cm
+                      </span>
+                    </div>
+                    <span className="fd-period-alert-count">
+                      {location.count} reports
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="fd-analytics-note">
+            Trend alerts are generated when at least two reports are recorded
+            for the same purok and barangay during the selected period.
+          </p>
+        </section>
+
+        <section className="fd-card fd-alerts" aria-label="Flood alerts">
+          <div className="fd-table-top">
+            <h2>Flood Alerts</h2>
+
+            <button
+              type="button"
+              className="fd-filter"
+              onClick={loadAlerts}
+              disabled={loadingAlerts}
+            >
+              {loadingAlerts ? 'Loading...' : 'Refresh alerts'}
+            </button>
+          </div>
+
+          {loadingAlerts ? (
+            <p className="fd-empty">Loading flood alerts...</p>
+          ) : alerts.length === 0 ? (
             <p className="fd-empty fd-empty-small">
-              No trends detected. Alerts appear when reports pile up
-              or water keeps rising in one area.
+              No saved flood alerts yet.
+              Alerts will appear when flood reports meet the alert conditions.
             </p>
           ) : (
             <ul>
-              {alerts.map((alert) => (
-                <li
-                  key={alert.id}
-                  className={`fd-alert fd-alert-${alert.level}`}
-                >
-                  <strong>{alert.title}</strong>
-                  <span>{alert.text}</span>
-                </li>
-              ))}
+              {alerts.map((alert) => {
+                const alertType = alert.alert_type;
+                const isCritical = alertType === 'CRITICAL_WATER';
+                const alertLevel = isCritical ? 'danger' : 'warn';
+
+                return (
+                  <li
+                    key={alert.alert_id}
+                    className={`fd-alert fd-alert-${alertLevel}`}
+                  >
+                    <strong>
+                      {alertType.replaceAll('_', ' ')}
+                    </strong>
+
+                    <span>{alert.message}</span>
+
+                    <span>
+                      Location: {alert.location}
+                    </span>
+
+                    <span>
+                      Reports involved: {alert.report_count}
+                    </span>
+
+                    <span>
+                      Triggered: {formatDate(alert.triggered_at)}
+                    </span>
+
+                    <span>
+                      Status: {alert.status}
+                    </span>
+
+                    {isAdmin && (
+                      <select
+                        className="fd-status"
+                        value={alert.status}
+                        disabled={busyAlertId === alert.alert_id}
+                        onChange={(e) =>
+                          updateAlertStatus(
+                            alert.alert_id,
+                            e.target.value
+                          )
+                        }
+                        aria-label={`Status for alert ${alert.alert_id}`}
+                      >
+                        <option value="Active">Active</option>
+                        <option value="Acknowledged">Acknowledged</option>
+                        <option value="Resolved">Resolved</option>
+                      </select>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
 
-        <div className="fd-grid">
 
-          {/* REPORT SUBMISSION */}
-          <section className="fd-card fd-form-card">
-            <h2>Report a flood</h2>
-
-            <form onSubmit={handleSubmit}>
-              <label htmlFor="reporter_name">Your name</label>
-              <input
-                id="reporter_name"
-                name="reporter_name"
-                value={form.reporter_name}
-                onChange={handleChange}
-                placeholder="Who is reporting?"
-                required
-              />
-
-              <label htmlFor="contact_num">Contact number</label>
-              <input
-                id="contact_num"
-                name="contact_num"
-                value={form.contact_num}
-                onChange={handleChange}
-                placeholder="Optional contact number"
-                maxLength="20"
-              />
-
-              <div className="fd-row">
-                <div>
-                  <label htmlFor="barangay">Barangay</label>
-                  <input
-                    id="barangay"
-                    name="barangay"
-                    value={form.barangay}
-                    onChange={handleChange}
-                    placeholder="Barangay"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="purok">Purok</label>
-                  <input
-                    id="purok"
-                    name="purok"
-                    value={form.purok}
-                    onChange={handleChange}
-                    placeholder="Purok"
-                    required
-                  />
-                </div>
-              </div>
-
-              <label htmlFor="water_level_cm">
-                Water level (cm)
-              </label>
-
-              <input
-                id="water_level_cm"
-                name="water_level_cm"
-                type="number"
-                min="0"
-                max="9999.99"
-                step="0.01"
-                value={form.water_level_cm}
-                onChange={handleChange}
-                placeholder="Enter the water height"
-                required
-              />
-
-              <div className="fd-auto-severity" aria-live="polite">
-                <span>Severity (automatic)</span>
-
-                {formSeverity ? (
-                  <span className={`fd-pill sev-${formSeverity}`}>
-                    {formSeverity}
-                  </span>
-                ) : (
-                  <span className="fd-hint">
-                    Enter a water level
-                  </span>
-                )}
-              </div>
-
-              <p className="fd-hint">
-                Low: under 20 cm. Moderate: 20–49.99 cm.
-                High: 50–79.99 cm. Critical: 80 cm or higher.
-              </p>
-
-              <label htmlFor="description">
-                What is happening?
-              </label>
-
-              <textarea
-                id="description"
-                name="description"
-                rows="3"
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Describe the situation"
-              />
-
-              <button
-                type="submit"
-                className="fd-btn"
-                disabled={submitting}
-              >
-                {submitting ? 'Submitting...' : 'Submit report'}
-              </button>
-            </form>
-          </section>
+        <div className="fd-grid fd-grid-reports-only">
 
           {/* FLOOD REPORTS TABLE */}
           <section className="fd-card fd-table-card">
@@ -587,11 +922,38 @@ function Dashboard() {
               </div>
             </div>
 
+            {/* STEP 3: SEARCH AND SEVERITY FILTER */}
+            <div className="fd-search-filters">
+              <input
+                type="search"
+                className="fd-search-input"
+                placeholder="Search reporter, barangay, purok..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                aria-label="Search flood reports"
+              />
+
+              <select
+                className="fd-severity-filter"
+                value={severityFilter}
+                onChange={(e) => setSeverityFilter(e.target.value)}
+                aria-label="Filter by severity"
+              >
+                <option value="all">All Severities</option>
+                <option value="low">Low</option>
+                <option value="moderate">Moderate</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+
             {!isAdmin && (
               <p className="fd-hint fd-admin-note">
                 Log in as admin to change a report's status or delete it.
               </p>
             )}
+
+
 
             {loading ? (
               <p className="fd-empty">Loading flood reports...</p>
@@ -603,20 +965,25 @@ function Dashboard() {
               <div className="fd-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Location</th>
-                      <th>Reporter</th>
-                      <th>Water level</th>
-                      <th>Severity</th>
-                      <th>Status</th>
-                      <th>Reported</th>
-                      {isAdmin && <th>Actions</th>}
-                    </tr>
-                  </thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Location</th>
+                    <th>Reporter</th>
+                    <th>Water level</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Reported</th>
+                    {isAdmin && <th>Contact Number</th>}
+                    {isAdmin && <th>Actions</th>}
+                  </tr>
+                </thead>
 
                   <tbody>
                     {visibleReports.map((r) => (
                       <tr key={r.id}>
+                        <td>
+                          <strong>#{r.id}</strong>
+                        </td>
                         <td>
                           <strong>{r.location}</strong>
 
@@ -666,6 +1033,12 @@ function Dashboard() {
                         <td className="fd-date">
                           {formatDate(r.observed_at || r.created_at)}
                         </td>
+
+                        {isAdmin && (
+                          <td className="fd-contact">
+                            {r.contact_num || 'Not provided'}
+                          </td>
+                        )}
 
                         {isAdmin && (
                           <td>

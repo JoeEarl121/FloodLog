@@ -41,7 +41,7 @@ function Hero() {
               FloodLog helps communities stay informed about flood situations through
               accessible monitoring, reporting, and flood-related updates.
             </p>
-            <Link to="/dashboard" className="btn btn-fl-light btn-lg">Get Started</Link>
+            <Link to="/report" className="btn btn-fl-light btn-lg">Get Started</Link>
           </div>
           <div className="col-lg-6 text-center">
             <FloodIllustration />

@@ -372,3 +372,558 @@ button.fd-back { background: none; font: inherit; font-weight: 600; cursor: poin
 .fd-row input {
   min-width: 0;
 }
+
+
+/* Phase 5.1 - Severity Statistics */
+
+.fd-severity-section {
+  margin-bottom: 24px;
+}
+
+.fd-severity-section h2 {
+  color: #1565c0;
+  font-size: 1.25rem;
+  margin: 0 0 14px;
+}
+
+.fd-severity-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.fd-severity-card {
+  background: #fff;
+  padding: 18px 20px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 8px 24px rgba(21, 101, 192, 0.08);
+}
+
+.fd-severity-card span {
+  font-weight: 700;
+}
+
+.fd-severity-card strong {
+  font-size: 2rem;
+}
+
+.fd-severity-card small {
+  color: #5f7285;
+}
+
+@media (max-width: 960px) {
+  .fd-severity-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .fd-severity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================
+   PHASE 5.5 - RESPONSIVE IMPROVEMENTS
+========================================== */
+
+/* Tablet */
+@media (max-width: 960px) {
+  .fd-main {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .fd-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fd-severity-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .fd-table-card {
+    min-width: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .fd-header {
+    padding-bottom: 72px;
+  }
+
+  .fd-header-inner {
+    padding: 16px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .fd-header-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .fd-header-actions .fd-back {
+    font-size: 0.82rem;
+    padding: 7px 12px;
+  }
+
+  .fd-admin-badge {
+    font-size: 0.8rem;
+  }
+
+  .fd-header-title {
+    padding: 0 16px;
+    margin-top: 20px;
+  }
+
+  .fd-header-title h1 {
+    font-size: 1.8rem;
+  }
+
+  .fd-header-title p {
+    font-size: 0.9rem;
+  }
+
+  .fd-main {
+    margin-top: -42px;
+    padding: 0 14px 32px;
+  }
+
+  .fd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .fd-stat {
+    padding: 16px;
+  }
+
+  .fd-stat-value {
+    font-size: 1.8rem;
+  }
+
+  .fd-severity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .fd-severity-card {
+    padding: 14px;
+  }
+
+  .fd-severity-card strong {
+    font-size: 1.7rem;
+  }
+
+  .fd-card {
+    padding: 16px;
+    border-radius: 13px;
+  }
+
+  .fd-row {
+    grid-template-columns: 1fr;
+  }
+
+  .fd-filters {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    border-radius: 12px;
+  }
+
+  .fd-filter {
+    flex-shrink: 0;
+  }
+
+  .fd-table-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .fd-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fd-page table {
+    min-width: 700px;
+  }
+
+  .fd-date {
+    white-space: normal;
+  }
+
+  .fd-btn {
+    width: 100%;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+  .fd-main {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .fd-stat {
+    padding: 12px;
+  }
+
+  .fd-stat-value {
+    font-size: 1.5rem;
+  }
+
+  .fd-severity-card {
+    padding: 11px;
+  }
+
+  .fd-card {
+    padding: 13px;
+  }
+}
+
+
+/* ==========================================
+   PHASE 7 - LOCATION AND FLOOD ANALYTICS
+========================================== */
+.fd-analytics-section { margin: 0 0 24px; }
+.fd-analytics-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.fd-analytics-heading h2 {
+  color: #1565c0;
+  font-size: 1.25rem;
+  margin: 0 0 4px;
+}
+.fd-analytics-heading p,
+.fd-analytics-note {
+  color: #5f7285;
+  font-size: 0.86rem;
+  margin: 0;
+}
+.fd-analytics-live {
+  color: #1565c0;
+  background: #e3f1fd;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.fd-analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.fd-analytics-metric,
+.fd-analytics-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(21, 101, 192, 0.08);
+}
+.fd-analytics-metric { display: flex; flex-direction: column; gap: 8px; }
+.fd-analytics-metric > span {
+  color: #5f7285;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.fd-analytics-metric strong {
+  color: #1565c0;
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+.fd-analytics-metric small { font-size: 0.9rem; font-weight: 600; }
+.fd-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.fd-analytics-card h3 {
+  color: #1c2b3a;
+  font-size: 1rem;
+  margin: 0 0 14px;
+}
+.fd-location-list { display: grid; gap: 12px; }
+.fd-location-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e6eef6;
+}
+.fd-location-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.fd-location-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fd-location-info strong { font-size: 0.9rem; overflow-wrap: anywhere; }
+.fd-location-info span { color: #5f7285; font-size: 0.8rem; }
+.fd-location-count {
+  flex: 0 0 auto;
+  min-width: 30px;
+  text-align: center;
+  background: #e3f1fd;
+  color: #1565c0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.fd-trend-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  min-height: 150px;
+  padding-top: 8px;
+}
+.fd-trend-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 145px;
+}
+.fd-trend-column strong { color: #1565c0; font-size: 0.82rem; }
+.fd-trend-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  flex: 1;
+  overflow: hidden;
+  background: #edf4fb;
+  border-radius: 7px 7px 3px 3px;
+}
+.fd-trend-bar {
+  width: 100%;
+  min-height: 0;
+  background: linear-gradient(180deg, #5bb5ee, #1565c0);
+  border-radius: 7px 7px 3px 3px;
+  transition: height 0.2s ease;
+}
+.fd-trend-column > span { color: #5f7285; font-size: 0.72rem; white-space: nowrap; }
+.fd-analytics-note { margin-top: 12px; line-height: 1.4; }
+
+@media (max-width: 960px) {
+  .fd-analytics-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .fd-analytics-grid { grid-template-columns: 1fr; }
+  .fd-analytics-summary { gap: 9px; }
+  .fd-analytics-metric,
+  .fd-analytics-card { padding: 14px; }
+  .fd-analytics-metric strong { font-size: 1.55rem; }
+  .fd-trend-chart { gap: 5px; }
+  .fd-trend-column > span { font-size: 0.65rem; }
+}
+
+
+/* ==========================================
+   PHASE 10 - DATA INTELLIGENCE AND TREND ANALYSIS
+========================================== */
+.fd-period-analysis {
+  margin: 0 0 24px;
+  padding: 22px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(21, 101, 192, 0.08);
+}
+.fd-period-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.fd-period-heading h2 {
+  color: #1565c0;
+  font-size: 1.25rem;
+  margin: 0 0 4px;
+}
+.fd-period-heading p,
+.fd-period-caption {
+  color: #5f7285;
+  font-size: 0.86rem;
+  margin: 0;
+}
+.fd-period-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 170px;
+  color: #5f7285;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.fd-period-control select {
+  padding: 9px 12px;
+  border: 1.5px solid #d6e6f5;
+  border-radius: 9px;
+  background: #fff;
+  color: #1c2b3a;
+  font: inherit;
+}
+.fd-period-control select:focus {
+  outline: 2px solid #1e90f0;
+  outline-offset: 1px;
+}
+.fd-period-caption { margin-bottom: 14px; }
+.fd-period-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.fd-period-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #f3f8fd;
+  border: 1px solid #e3f1fd;
+  border-radius: 12px;
+}
+.fd-period-metric span {
+  color: #5f7285;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.fd-period-metric strong {
+  color: #1565c0;
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.fd-period-results {
+  padding: 16px;
+  border: 1px solid #e6eef6;
+  border-radius: 12px;
+}
+.fd-period-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.fd-period-results-heading h3 {
+  margin: 0;
+  color: #1c2b3a;
+  font-size: 1rem;
+}
+.fd-period-results-heading > span {
+  color: #1565c0;
+  background: #e3f1fd;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.fd-period-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #e6eef6;
+}
+.fd-period-alert:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.fd-period-alert-count {
+  flex: 0 0 auto;
+  color: #8a5200;
+  background: #fff4e0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+@media (max-width: 960px) {
+  .fd-period-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .fd-period-analysis { padding: 16px; }
+  .fd-period-heading { align-items: stretch; }
+  .fd-period-control { width: 100%; }
+  .fd-period-summary { gap: 9px; }
+  .fd-period-metric { padding: 13px; }
+  .fd-period-metric strong { font-size: 1.5rem; }
+  .fd-period-alert { align-items: flex-start; }
+  .fd-period-alert-count { white-space: nowrap; }
+}
+
+
+/* Dedicated public report request shortcut */
+.fd-header-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.fd-request-cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  background: #fff;
+  color: #1565c0;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 22px rgba(8, 57, 112, 0.18);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.fd-request-cta span {
+  font-size: 1.25rem;
+  line-height: 0.8;
+}
+.fd-request-cta:hover {
+  background: #eef7ff;
+  transform: translateY(-2px);
+  box-shadow: 0 11px 25px rgba(8, 57, 112, 0.24);
+}
+.fd-request-cta:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .fd-header-title-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .fd-request-cta {
+    width: 100%;
+    padding: 12px 16px;
+  }
+}
+
+
+/* Dashboard now gives the full content width to the flood reports table. */
+.fd-grid-reports-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fd-grid-reports-only > .fd-table-card {
+  width: 100%;
+  min-width: 0;
+}
